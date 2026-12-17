@@ -36,7 +36,7 @@ Grundlage: [`spec-chat-oberflaeche.md`](spec-chat-oberflaeche.md)
 
 **Test:** S3, S5, S6.
 
-**Geprüft und korrigiert:**
+**Geprüft und korrigiert:** Beim Bauen gefunden: Startet der chat-service neu, gibt nginx `502`, und die `EventSource` gibt dann endgültig auf. Die Seite öffnet darum selbst eine neue. Eine neue `EventSource` kann keinen `Last-Event-ID`-Header setzen, darum nimmt der chat-service die ID jetzt auch als `?lastEventId=…` an (Header gewinnt, 4 neue Tests). Zwei Fenster im Browser: S3 nach 233 ms, S6 kein `img`, S5 getrennt → verbunden ohne Doppelte (im Gateway-Log: `502`, dann `200` mit `lastEventId`), nach 130 s Ruhe noch verbunden. Nachgefragt: Doppelte, `textContent` und `CLOSED` richtig; ergänzt: doppelt nur, wenn die ID unbekannt ist; der Code liefe beim Empfänger.
 
 ## Schritt 4: Raumwechsel
 

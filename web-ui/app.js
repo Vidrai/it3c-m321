@@ -10,6 +10,24 @@ const sendForm = document.getElementById("send-form");
 const messageInput = document.getElementById("message-input");
 const sendButton = document.getElementById("send-button");
 const errorText = document.getElementById("error-text");
+const messageList = document.getElementById("message-list");
+const connectionStatus = document.getElementById("connection-status");
+
+// So lange wartet die Seite, bevor sie selbst einen neuen Stream öffnet,
+// nachdem die EventSource aufgegeben hat.
+const RECONNECT_DELAY_MS = 3000;
+
+// Der offene Stream. Es gibt immer höchstens einen.
+let eventSource = null;
+
+// Die IDs aller Nachrichten, die schon in der Liste stehen. Damit
+// erscheint keine Nachricht doppelt, auch wenn der chat-service sie nach
+// einer Neuverbindung nochmals schickt (S5).
+const shownMessageIds = new Set();
+
+// Die ID der letzten Nachricht, die angekommen ist. Die braucht der
+// chat-service, um das Verpasste nachzuschicken.
+let lastMessageId = null;
 
 // Unter diesen Schlüsseln merkt sich der Browser Name und Absender-ID,
 // auch über ein Neuladen der Seite hinweg.
@@ -138,5 +156,106 @@ async function postMessage(senderName, content) {
     return true;
 }
 
+/**
+ * Öffnet den Stream für einen Raum.
+ *
+ * Kennt die Seite schon eine letzte Nachricht, hängt sie deren ID an die
+ * Adresse. Dann schickt der chat-service zuerst alles nach, was seither
+ * kam. Mehr Platz als die Adresse gibt es nicht: Eine EventSource kann
+ * keine eigenen Header setzen.
+ */
+function openStream(roomId) {
+    let streamUrl = "/api/stream?roomId=" + roomId;
+    if (lastMessageId !== null) {
+        streamUrl = streamUrl + "&lastEventId=" + lastMessageId;
+    }
+
+    eventSource = new EventSource(streamUrl);
+    eventSource.addEventListener("open", handleStreamOpen);
+    eventSource.addEventListener("message", handleStreamMessage);
+    eventSource.addEventListener("error", handleStreamError);
+}
+
+/** Läuft, sobald der Stream steht, auch nach jeder Neuverbindung. */
+function handleStreamOpen() {
+    connectionStatus.textContent = "verbunden";
+    connectionStatus.className = "connected";
+}
+
+/**
+ * Läuft bei jeder Nachricht aus dem Stream.
+ *
+ * Eine ID, die schon in der Liste steht, wird übersprungen. Das ist die
+ * Zeile, die Doppelte verhindert (S5).
+ */
+function handleStreamMessage(event) {
+    const message = JSON.parse(event.data);
+
+    if (shownMessageIds.has(message.id)) {
+        return;
+    }
+    shownMessageIds.add(message.id);
+    lastMessageId = message.id;
+
+    appendMessage(message);
+}
+
+/**
+ * Läuft, wenn der Stream abreisst.
+ *
+ * Meist verbindet sich die EventSource danach selbst neu und schickt die
+ * letzte ID im Header Last-Event-ID mit. Antwortet der Server aber nicht
+ * mit 200 (zum Beispiel 502, solange der chat-service neu startet), gibt
+ * sie auf: readyState ist dann CLOSED. Nur in diesem Fall öffnen wir
+ * selbst einen neuen Stream.
+ */
+function handleStreamError() {
+    connectionStatus.textContent = "getrennt, verbinde neu …";
+    connectionStatus.className = "disconnected";
+
+    if (eventSource.readyState === EventSource.CLOSED) {
+        setTimeout(reopenStream, RECONNECT_DELAY_MS);
+    }
+}
+
+/** Öffnet den Stream für den Raum, der gerade gewählt ist, nochmals. */
+function reopenStream() {
+    const roomId = roomSelect.value;
+    openStream(roomId);
+}
+
+/**
+ * Hängt eine Nachricht unten an die Liste an.
+ *
+ * Name und Text kommen von anderen Personen. Darum setzen wir sie nur
+ * mit textContent ein: Der Browser zeigt sie als Text an und führt nichts
+ * davon als HTML oder Skript aus (S6). Mit innerHTML könnte jeder, der
+ * schreiben darf, Code in fremden Browsern laufen lassen.
+ */
+function appendMessage(message) {
+    const item = document.createElement("li");
+    if (message.senderId === senderId) {
+        item.className = "own";
+    }
+
+    const sentAt = new Date(message.sentAt);
+    const timeText = sentAt.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = message.senderName + " · " + timeText;
+
+    const content = document.createElement("div");
+    content.textContent = message.content;
+
+    item.appendChild(meta);
+    item.appendChild(content);
+    messageList.appendChild(item);
+
+    // Nach unten scrollen, damit die neue Nachricht zu sehen ist.
+    messageList.scrollTop = messageList.scrollHeight;
+}
+
 restoreSenderName();
 sendForm.addEventListener("submit", handleSend);
+reopenStream();

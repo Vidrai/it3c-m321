@@ -29,6 +29,33 @@ h1 {
     border-radius: 6px;
 }
 
+#message-list li {
+    margin: 0.4rem 0;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    background: #f1f1f1;
+    /* Lange Wörter ohne Leerzeichen dürfen umbrechen. */
+    overflow-wrap: anywhere;
+}
+
+/* Eigene Nachrichten etwas abgesetzt. */
+#message-list li.own {
+    background: #dcecff;
+}
+
+.meta {
+    font-size: 0.8rem;
+    color: #555;
+}
+
+.connected {
+    color: #1b7a1b;
+}
+
+.disconnected {
+    color: #b00020;
+}
+
 #send-form {
     display: flex;
     gap: 0.5rem;
