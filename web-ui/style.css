@@ -1,0 +1,46 @@
+/* Schlichtes Aussehen: Kopfzeile oben, Nachrichten in der Mitte,
+   Eingabe unten. Nur so viel, dass man den Chat gut lesen kann. */
+
+body {
+    font-family: system-ui, sans-serif;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+header {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+h1 {
+    font-size: 1.4rem;
+    margin-right: auto;
+}
+
+#message-list {
+    list-style: none;
+    padding: 0.5rem;
+    height: 60vh;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+#send-form {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+#message-input {
+    flex: 1;
+    padding: 0.5rem;
+}
+
+#error-text {
+    color: #b00020;
+    min-height: 1.2em;
+}

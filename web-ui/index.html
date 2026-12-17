@@ -3,9 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <title>M321 Chat</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Platzhalter aus Schritt 1: zeigt nur, dass der Gateway die Seite ausliefert. -->
-    <h1>M321 Chat</h1>
+    <!-- Kopfzeile: wer bin ich, in welchem Raum bin ich. -->
+    <header>
+        <h1>M321 Chat</h1>
+
+        <label>
+            Name
+            <input id="name-input" type="text" maxlength="40" placeholder="Dein Name">
+        </label>
+
+        <!-- Die value-Werte sind die roomId aus der Spezifikation. -->
+        <label>
+            Raum
+            <select id="room-select">
+                <option value="3f2b1c4e-0000-0000-0000-00000000000a">Raum A</option>
+                <option value="3f2b1c4e-0000-0000-0000-00000000000b">Raum B</option>
+            </select>
+        </label>
+    </header>
+
+    <!-- Hier erscheinen die Nachrichten des Raums (ab Schritt 3). -->
+    <ul id="message-list"></ul>
+
+    <!-- Ein Formular, damit auch die Enter-Taste sendet. -->
+    <form id="send-form">
+        <input id="message-input" type="text" placeholder="Nachricht schreiben …" autocomplete="off">
+        <button id="send-button" type="submit">Senden</button>
+    </form>
+    <p id="error-text"></p>
+
+    <script src="app.js"></script>
 </body>
 </html>

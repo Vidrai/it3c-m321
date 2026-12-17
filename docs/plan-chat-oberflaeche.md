@@ -24,7 +24,7 @@ Grundlage: [`spec-chat-oberflaeche.md`](spec-chat-oberflaeche.md)
 
 **Test:** S7, und eine gesendete Nachricht erscheint im `curl`-Stream.
 
-**Geprüft und korrigiert:**
+**Geprüft und korrigiert:** Im Browser getestet (Edge, playwright-core): ohne Name Meldung, mit `202` wird das Feld leer, mit gestopptem RabbitMQ bleibt der Text. Fehler gefunden: Ohne Broker kommt die `503` erst nach rund 22 Sekunden, bis dahin zeigte die Seite nichts. Korrigiert mit `setSending()`, der Knopf ist gesperrt und zeigt «Sendet …». Nachgefragt: `preventDefault` (sonst lädt die Seite neu), `if (accepted)` hält den Text, `id` und Zeit vergibt der Server — alles richtig.
 
 ## Schritt 3: Stream anzeigen
 
