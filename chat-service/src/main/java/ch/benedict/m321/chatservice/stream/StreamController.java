@@ -40,11 +40,20 @@ public class StreamController {
      * Der Kommentar "connected" ist für SSE-Clients unsichtbar. Er sorgt
      * nur dafür, dass sofort etwas über die Leitung geht und der Client
      * sieht, dass die Verbindung steht, auch wenn noch niemand schreibt.
+     *
+     * Die letzte ID darf auch als Parameter ?lastEventId=… kommen. Das
+     * braucht die Chat-Oberfläche: Gibt die EventSource im Browser auf
+     * (zum Beispiel bei einer 502, während der chat-service neu startet),
+     * öffnet die Seite eine neue. Eine neue EventSource kann aber keinen
+     * eigenen Header setzen, nur die Adresse wählen.
      */
     @GetMapping(path = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@RequestParam UUID roomId,
-                             @RequestHeader(name = "Last-Event-ID", required = false) String lastEventId)
+                             @RequestHeader(name = "Last-Event-ID", required = false) String lastEventIdHeader,
+                             @RequestParam(name = "lastEventId", required = false) String lastEventIdParameter)
             throws IOException {
+        String lastEventId = chooseLastEventId(lastEventIdHeader, lastEventIdParameter);
+
         SseEmitter client = new SseEmitter(NO_TIMEOUT);
 
         SseEventBuilder connected = SseEmitter.event().comment("connected");
@@ -52,5 +61,21 @@ public class StreamController {
 
         liveDelivery.connect(roomId, client, lastEventId);
         return client;
+    }
+
+    /**
+     * Entscheidet, welche letzte ID gilt, wenn Header und Parameter kommen.
+     *
+     * Der Header gewinnt, weil er immer der neuere Wert ist: Verbindet sich
+     * die EventSource selbst neu, nimmt sie dieselbe Adresse wie zuvor,
+     * also auch den alten Parameter, setzt aber den Header auf die ID der
+     * letzten Nachricht, die sie wirklich bekommen hat.
+     */
+    static String chooseLastEventId(String lastEventIdHeader, String lastEventIdParameter) {
+        boolean headerIsSet = lastEventIdHeader != null && !lastEventIdHeader.isBlank();
+        if (headerIsSet) {
+            return lastEventIdHeader;
+        }
+        return lastEventIdParameter;
     }
 }
