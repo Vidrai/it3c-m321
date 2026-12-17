@@ -1,5 +1,5 @@
-# Ausbaustufe 2: Broker, chat-service, Datenbank und batch-writer.
-# Keycloak und web-gateway kommen in den folgenden Schritten dazu.
+# Ausbaustufe 3: Broker, chat-service, Datenbank, batch-writer und der
+# gateway mit der Chat-Oberfläche. Keycloak kommt in einem späteren Schritt.
 services:
 
   rabbitmq:
@@ -80,8 +80,20 @@ services:
     networks:
       - chat-net
 
-# KEIN ports:-Eintrag in dieser Datei. Der einzige offene Port des
-# Gesamtsystems gehört später dem web-gateway.
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    # Der EINZIGE ports:-Eintrag in dieser Datei. Links der Port auf dem
+    # eigenen Rechner, rechts der im Container.
+    ports:
+      - "8080:8080"
+    # Kein depends_on: nginx startet auch ohne chat-service und liefert die
+    # Seite aus. Fehlt der chat-service, antwortet /api/ mit 502.
+    restart: unless-stopped
+    networks:
+      - chat-net
+
 networks:
   chat-net:
     name: chat-net

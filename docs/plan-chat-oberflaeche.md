@@ -1,0 +1,63 @@
+# Umsetzungsplan Chat-Oberfläche
+
+Grundlage: [`spec-chat-oberflaeche.md`](spec-chat-oberflaeche.md)
+
+## Schritt 1: Gateway und leere Seite
+
+**Ziel:** nginx-Container `gateway` liefert `web-ui/index.html` auf `localhost:8080` aus und leitet `/api/…` an den chat-service weiter. Einziger offener Port.
+
+**Warum an dieser Stelle:** Ohne Gateway erreicht der Browser nichts. Alles andere baut darauf auf.
+
+**Auftrag an die KI:** Erstelle `gateway/Dockerfile` und `gateway/nginx.conf`. `/` liefert die Dateien aus `web-ui/`, `/api/` geht ohne das Präfix an `chat-service:8080`. Für `/api/stream` kein Puffer und ein langer Timeout. Trage den `gateway` mit `8080:8080` in `docker-compose.yml` ein.
+
+**Test:** S2. `curl http://localhost:8080/` liefert die Seite, `curl -N "http://localhost:8080/api/stream?roomId=…"` hält die Verbindung offen.
+
+**Geprüft und korrigiert:** `docker compose ps`: nur der `gateway` hat einen Port nach aussen. `POST /api/messages` gibt `202`, die Nachricht kommt im Stream über den Gateway an, auch nach einem Neustart des chat-service (dafür der `resolver`). Nachgefragt: Puffer verwechselt (mit Puffer bleiben Nachrichten hängen, `off` schaltet ihn aus); CORS (gleicher Ursprung, darum keins) und `rewrite` (schneidet `/api` ab, sonst 404) erklärt.
+
+## Schritt 2: Name, Raum und Senden
+
+**Ziel:** Name eingeben, Raum wählen, Nachricht mit `POST /api/messages` schicken. Bei einem Fehler bleibt der Text im Feld.
+
+**Warum an dieser Stelle:** Senden lässt sich mit `curl` am Stream prüfen, bevor die Seite selbst etwas anzeigt.
+
+**Auftrag an die KI:** Baue in `index.html` ein Namensfeld, eine Raumauswahl und ein Formular zum Senden. In `app.js` schickt das Formular die Nachricht, leert das Feld nur bei `202` und zeigt sonst eine Fehlermeldung.
+
+**Test:** S7, und eine gesendete Nachricht erscheint im `curl`-Stream.
+
+**Geprüft und korrigiert:**
+
+## Schritt 3: Stream anzeigen
+
+**Ziel:** `EventSource` auf den Raum, jede Nachricht mit `textContent` unten anhängen, doppelte IDs überspringen, Verbindungsanzeige.
+
+**Warum an dieser Stelle:** Braucht das Senden aus Schritt 2, damit man etwas sieht.
+
+**Auftrag an die KI:** Öffne eine `EventSource` auf `/api/stream?roomId=…`. Zeige jede Nachricht mit Name, Uhrzeit und Text an, nur mit `textContent`. Merke dir die IDs in einem `Set`. Zeige «verbunden» oder «getrennt» an.
+
+**Test:** S3, S5, S6.
+
+**Geprüft und korrigiert:**
+
+## Schritt 4: Raumwechsel
+
+**Ziel:** Beim Wechsel alten Stream schliessen, Liste leeren, neuen Stream öffnen.
+
+**Warum an dieser Stelle:** Braucht den Stream aus Schritt 3.
+
+**Auftrag an die KI:** Beim Ändern der Raumauswahl `close()` auf der alten `EventSource`, Liste und ID-`Set` leeren, neue `EventSource` öffnen.
+
+**Test:** S4.
+
+**Geprüft und korrigiert:**
+
+## Schritt 5: Doku
+
+**Ziel:** README-Tabelle «Stand» und Kommentar oben in `docker-compose.yml` nachführen.
+
+**Warum an dieser Stelle:** Erst wenn alles läuft.
+
+**Auftrag an die KI:** Ergänze die README um `gateway` und `web-ui` und wie man die Oberfläche öffnet.
+
+**Test:** S1 bis S7 von Hand nach der Tabelle in der Spec.
+
+**Geprüft und korrigiert:**
