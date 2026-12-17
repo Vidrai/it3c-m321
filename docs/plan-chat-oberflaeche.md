@@ -60,4 +60,4 @@ Grundlage: [`spec-chat-oberflaeche.md`](spec-chat-oberflaeche.md)
 
 **Test:** S1 bis S7 von Hand nach der Tabelle in der Spec.
 
-**Geprüft und korrigiert:**
+**Geprüft und korrigiert:** README: Tabelle «Stand», Anleitung zur Oberfläche, Links auf Spec und Plan. S1 bis S7 in den Schritten 1–4 im Browser geprüft. Gefunden: `scripts/szenarien.sh` (Abgabe 2) prüft in S2, dass kein Port offen ist, und schlägt jetzt fehl; bewusst nicht geändert, weil es zu Abgabe 2 gehört. Nachgefragt: linke Zahl in `ports:` ist der Port am eigenen Rechner; zwei normale Tabs teilen sich die Absender-ID im `localStorage` — beides richtig.

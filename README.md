@@ -25,12 +25,16 @@ Alle Aufgaben werden in **deinem Fork** gelöst. Das Original-Repository bleibt 
 
 ```bash
 mvn clean test                   # alle Tests beider Dienste, RabbitMQ und PostgreSQL per Testcontainers
-docker compose up -d --build     # RabbitMQ, chat-service, PostgreSQL und batch-writer im Netz chat-net
+docker compose up -d --build     # RabbitMQ, chat-service, PostgreSQL, batch-writer und gateway im Netz chat-net
 bash scripts/szenarien.sh        # Szenarien S2 bis S8 der Bewertung gegen den laufenden Stack
 ```
 
-Kein Dienst veröffentlicht einen Port auf den Host. Der einzige offene Port des Gesamtsystems
-gehört später dem Gateway. Nachrichten schickst du deshalb von innen, aus dem Netz `chat-net`:
+**Chat-Oberfläche:** <http://localhost:8080> im Browser öffnen, Namen eintippen, Raum wählen. Für
+einen Test mit zwei Personen ein zweites Fenster im privaten Modus öffnen (sonst teilen sich beide
+dieselbe Absender-ID).
+
+Der einzige offene Port des Gesamtsystems ist `8080` am `gateway`. Alle anderen Dienste erreichst
+du nur von innen, aus dem Netz `chat-net`:
 
 ```bash
 docker run --rm --network chat-net curlimages/curl -s -X POST http://chat-service:8080/messages \
@@ -56,8 +60,8 @@ docker run --rm --network chat-net curlimages/curl -N \
 | batch-writer | Spring Boot 3, Java 21 | Einziger Schreiber in die Datenbank: holt Nachrichten aus `chat.persist` und schreibt sie stapelweise | vorhanden |
 | postgres | PostgreSQL 16 | Speichert den Chat-Verlauf in der Tabelle `message`, Schema per Flyway aus dem batch-writer | vorhanden |
 | keycloak | Keycloak | Login (OIDC) | folgt |
-| web-gateway | nginx | Einziger nach aussen offener Port | folgt |
-| Web-UI | React | Browser-Client | folgt |
+| gateway | nginx | Einziger nach aussen offener Port (`8080`). Liefert die Oberfläche aus und leitet `/api/…` an den chat-service weiter, für den Stream ohne Puffer | vorhanden |
+| web-ui | HTML + JavaScript | Chat im Browser: senden, live mitlesen, Raum wechseln, Neuverbindung ohne Doppelte | vorhanden |
 
 Alles unterhalb des Gateways läuft in einem internen Docker-Netzwerk und ist von aussen nicht
 erreichbar.
@@ -78,6 +82,10 @@ erreichbar.
   Live-Zustellung: Vertrag am Stream, Verhalten je Szenario, Queues, Abnahmekriterien.
 - [`docs/plan-live-zustellung.md`](docs/plan-live-zustellung.md) — Umsetzungsplan der
   Live-Zustellung, mit den Aufträgen an die KI und den Prüfnotizen.
+- [`docs/spec-chat-oberflaeche.md`](docs/spec-chat-oberflaeche.md) — Spezifikation der
+  Chat-Oberfläche: Gateway, Vertrag Browser–Gateway, Verhalten je Szenario, Abnahmekriterien.
+- [`docs/plan-chat-oberflaeche.md`](docs/plan-chat-oberflaeche.md) — Umsetzungsplan der
+  Chat-Oberfläche, mit den Prüfnotizen.
 - [`CLAUDE.md`](CLAUDE.md) — Codestil-Regeln für dieses Projekt. Gelten auch für dich.
 - [`docs/flipchart-chat-app.png`](docs/flipchart-chat-app.png) — das Flipchart aus der Lektion,
   von dem die Planung ausgeht.
