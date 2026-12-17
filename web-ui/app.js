@@ -20,6 +20,10 @@ const RECONNECT_DELAY_MS = 3000;
 // Der offene Stream. Es gibt immer höchstens einen.
 let eventSource = null;
 
+// Die geplante Neuverbindung, falls gerade eine wartet. Beim Raumwechsel
+// muss sie weg, sonst öffnet sie später einen zweiten Stream.
+let reconnectTimer = null;
+
 // Die IDs aller Nachrichten, die schon in der Liste stehen. Damit
 // erscheint keine Nachricht doppelt, auch wenn der chat-service sie nach
 // einer Neuverbindung nochmals schickt (S5).
@@ -214,7 +218,7 @@ function handleStreamError() {
     connectionStatus.className = "disconnected";
 
     if (eventSource.readyState === EventSource.CLOSED) {
-        setTimeout(reopenStream, RECONNECT_DELAY_MS);
+        reconnectTimer = setTimeout(reopenStream, RECONNECT_DELAY_MS);
     }
 }
 
@@ -222,6 +226,36 @@ function handleStreamError() {
 function reopenStream() {
     const roomId = roomSelect.value;
     openStream(roomId);
+}
+
+/**
+ * Läuft, wenn jemand einen anderen Raum wählt (S4).
+ *
+ * Zuerst der alte Stream zu, dann alles vom alten Raum vergessen, dann
+ * der neue Stream auf. Die Reihenfolge zählt: Bliebe der alte offen,
+ * kämen seine Nachrichten in die Liste des neuen Raums.
+ */
+function switchRoom() {
+    closeStream();
+
+    messageList.replaceChildren();
+    shownMessageIds.clear();
+    lastMessageId = null;
+    connectionStatus.textContent = "verbinde …";
+    connectionStatus.className = "";
+
+    reopenStream();
+}
+
+/**
+ * Schliesst den Stream und löscht eine geplante Neuverbindung.
+ *
+ * close() beendet die Verbindung, und die EventSource verbindet sich
+ * danach auch nicht mehr selbst neu.
+ */
+function closeStream() {
+    clearTimeout(reconnectTimer);
+    eventSource.close();
 }
 
 /**
@@ -258,4 +292,5 @@ function appendMessage(message) {
 
 restoreSenderName();
 sendForm.addEventListener("submit", handleSend);
+roomSelect.addEventListener("change", switchRoom);
 reopenStream();

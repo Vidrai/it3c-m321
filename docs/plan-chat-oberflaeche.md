@@ -48,7 +48,7 @@ Grundlage: [`spec-chat-oberflaeche.md`](spec-chat-oberflaeche.md)
 
 **Test:** S4.
 
-**Geprüft und korrigiert:**
+**Geprüft und korrigiert:** Beim Bauen gefunden: Eine wartende Neuverbindung (`setTimeout`) aus dem alten Raum hätte nach dem Wechsel einen zweiten Stream geöffnet. Korrigiert mit `reconnectTimer` und `clearTimeout` in `closeStream()`. Im Browser: Anna in B sieht nichts aus A; Wechsel bei gestopptem chat-service öffnet nur Streams für den neuen Raum. Offen: Beim Betreten eines Raums gibt es keinen Verlauf. Nachgefragt: alle drei richtig; ergänzt: eine fremde ID liefert alle gemerkten Nachrichten von Raum B.
 
 ## Schritt 5: Doku
 
